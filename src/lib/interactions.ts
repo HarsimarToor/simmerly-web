@@ -296,7 +296,7 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
 
   /* ---------- Contact form → Messenger (no backend) ---------- */
   const form = document.querySelector<HTMLFormElement>("[data-contact]");
-  form?.addEventListener("submit", async (e) => {
+  form?.addEventListener("submit", (e) => {
     e.preventDefault();
     const f = new FormData(form);
     const text = [
@@ -304,12 +304,17 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
       String(f.get("message") || "").trim(),
       "I'd like to book a free call about a website.",
     ].filter(Boolean).join("\n\n");
-    try { await navigator.clipboard.writeText(text); } catch { /* clipboard blocked */ }
+    // Copy without awaiting so Messenger still opens inside the tap (Safari blocks it after an await).
+    navigator.clipboard?.writeText(text).catch(() => { /* clipboard blocked */ });
     const out = form.querySelector<HTMLElement>("[data-out]");
     const status = form.querySelector<HTMLElement>("[data-status]");
     if (out) { out.textContent = text; out.hidden = false; }
     if (status) status.textContent = "Messenger should open with your message filled in. We copied it too, so you can paste it if the box is empty.";
-    window.open(`${opts.messenger}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+    const url = `${opts.messenger}?text=${encodeURIComponent(text)}`;
+    const win = window.open(url, "_blank");
+    if (win) win.opener = null;
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- external m.me link
+    else window.location.assign(url); // popup blocked: open in this tab instead
   }, { signal });
 
   return () => {

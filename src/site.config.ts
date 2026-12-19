@@ -13,8 +13,8 @@ export const site = {
     : "https://simmerlyweb.com",
   city: "Davao City, Philippines",
   // Handles are @simmerlyweb; the m.me link works once the Facebook page exists.
-  messenger: "https://m.me/simmerlyweb",
-  facebook: "https://facebook.com/simmerlyweb",
+  messenger: "https://m.me/61597447634403",
+  facebook: "https://www.facebook.com/profile.php?id=61597447634403",
   instagram: "https://instagram.com/simmerlyweb",
   founderPortfolio: "https://simar-portfolio-resume.vercel.app/",
   email: "simmerlyweb@gmail.com"

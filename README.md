@@ -26,7 +26,7 @@ git init
 git add .
 git commit -m "Simmerly Web site"
 git branch -M main
-git remote add origin https://github.com/<your-username>/simmerly-web.git
+git remote add origin https://github.com/HarsimarToor<HarsimarToor>/simmerly-web.git
 git push -u origin main
 ```
 
