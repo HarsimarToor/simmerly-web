@@ -444,6 +444,12 @@ export default function Home() {
                             <img src={dm.image} alt={`${dm.name} demo website on a laptop`} loading="lazy" width={1200} height={750} className="aspect-[16/10] size-full object-cover object-top" />
                           )}
                         </div>
+                        {dm.video ? (
+                          <button type="button" data-vid-toggle aria-pressed="false" className="vid-toggle">
+                            <span aria-hidden className="vid-dot" />
+                            <span className="vid-label">Play video</span>
+                          </button>
+                        ) : null}
                         <div className="absolute -bottom-3 right-4 aspect-[9/19.5] w-[22%] overflow-hidden rounded-[1.3rem] border-[5px] border-ink-950 bg-ink-950" style={{ boxShadow: "0 24px 40px -16px oklch(0.05 0.01 53 / 0.8)" }}>
                           {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP */}
                           <img src={dm.phone} alt={`${dm.name} demo website on a phone`} loading="lazy" width={520} height={1126} className="size-full object-cover object-top" />

@@ -506,3 +506,23 @@ html.no-intro { --intro: 0.05s; }
   [data-kind-item][hidden] { display: none; }
   @media (prefers-reduced-motion: reduce) { .filter-pill { transition: none; } }
 }
+
+@layer components {
+  /* Play/pause pill on demo videos: says "video" at a glance and works by tap or keyboard. */
+  .vid-toggle {
+    position: absolute; left: 0.75rem; top: 0.75rem; z-index: 2;
+    display: inline-flex; align-items: center; gap: 0.5rem; white-space: nowrap;
+    border-radius: 999px; padding: 0.5rem 0.85rem 0.5rem 0.7rem;
+    background: oklch(0.16 0.035 53 / 0.72); color: var(--color-paper);
+    font-weight: 600; font-size: 0.875rem; line-height: 1;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    transition: scale 0.18s var(--ease-out-soft), background-color 0.25s;
+  }
+  .vid-toggle:hover { background: oklch(0.16 0.035 53 / 0.88); }
+  .vid-toggle:active { scale: 0.94; }
+  /* Paused: a play triangle. Playing: a pulsing red "live" dot. */
+  .vid-dot { width: 0; height: 0; border-block: 0.32rem solid transparent; border-left: 0.5rem solid currentColor; }
+  .vid-toggle[aria-pressed="true"] .vid-dot { width: 0.5rem; height: 0.5rem; border: 0; border-radius: 999px; background: oklch(0.65 0.2 25); animation: vid-pulse 1.6s ease-in-out infinite; }
+  @keyframes vid-pulse { 50% { opacity: 0.35; } }
+  @media (prefers-reduced-motion: reduce) { .vid-toggle[aria-pressed="true"] .vid-dot { animation: none; } }
+}
