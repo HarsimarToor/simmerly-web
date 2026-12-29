@@ -526,3 +526,10 @@ html.no-intro { --intro: 0.05s; }
   @keyframes vid-pulse { 50% { opacity: 0.35; } }
   @media (prefers-reduced-motion: reduce) { .vid-toggle[aria-pressed="true"] .vid-dot { animation: none; } }
 }
+
+@layer components {
+  /* Hero background: soft draped satin in the brand creams (public/hero-fabric.webp, 18 KB).
+     The bottom fades into the page colour so the next section joins cleanly. */
+  .hero-fabric { background: var(--color-paper) url("/hero-fabric.webp") center / cover no-repeat; }
+  .hero-fabric::after { content: ""; position: absolute; inset: auto 0 0 0; height: 7rem; pointer-events: none; background: linear-gradient(to bottom, oklch(0.975 0.011 76.6 / 0), oklch(0.975 0.011 76.6 / 0.6) 55%, var(--color-paper)); }
+}

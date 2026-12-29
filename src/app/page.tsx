@@ -145,8 +145,7 @@ export default function Home() {
 
       <main id="top">
         {/* ---------- Hero ---------- */}
-        <section id="hero" className="relative flex min-h-[calc(100svh-6.5rem)] items-center overflow-clip pt-10 pb-20 md:min-h-[calc(100svh-4.5rem)]">
-          <div data-trail aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-clip" />
+        <section id="hero" className="hero-fabric relative flex min-h-[calc(100svh-6.5rem)] items-center overflow-clip pt-10 pb-20 md:min-h-[calc(100svh-4.5rem)]">
           <div className="edge relative z-10 grid items-center gap-14 lg:grid-cols-[1.15fr_0.85fr]">
             <div>
               <p className="pop glass inline-flex items-center gap-2.5 rounded-full py-1.5 pl-2 pr-4 text-[0.9375rem] font-medium" style={d(0)}>
@@ -293,7 +292,7 @@ export default function Home() {
                 {/* After: the website */}
                 <div className="absolute inset-0">
                   {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
-                  <img src="/work/coffee-and-cakes.webp" alt="The Coffee and Cakes demo website, with its menu, opening hours and reservation button" width={720} height={540} loading="lazy" className="size-full object-cover object-left-top" />
+                  <img src="/work/coffee-and-cakes-wide.webp" alt="The Coffee and Cakes demo website, with its menu, opening hours and reservation button" width={1600} height={1000} loading="lazy" className="size-full object-cover object-left-top" />
                   <ul className="absolute bottom-5 right-5 grid justify-items-end gap-2 sm:bottom-8 sm:right-8">
                     {["Menu with prices", "Open now badge", "Reserve a table", "Found on Google"].map((t) => (
                       <li key={t} className="flex items-center gap-2 rounded-full bg-ink-950 py-2 pl-3 pr-4 text-[0.9375rem] font-semibold text-paper shadow-lg whitespace-nowrap">
@@ -388,7 +387,7 @@ export default function Home() {
                         <div className="overflow-hidden rounded-2xl ring-1 ring-black/10" style={{ boxShadow: "0 24px 50px -24px oklch(0.16 0.035 53 / 0.45)" }}>
                           <div className="flex gap-1.5 bg-white/80 px-3 py-2"><i className="size-2.5 rounded-full bg-ink-200" /><i className="size-2.5 rounded-full bg-ink-200" /><i className="size-2.5 rounded-full bg-ink-200" /></div>
                           {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP */}
-                          <img src={dm.image} alt={`${dm.name} demo website on a laptop`} loading="lazy" width={720} height={540} className="aspect-[4/3] w-full object-cover object-top" />
+                          <img src={dm.image} alt={`${dm.name} demo website on a laptop`} loading="lazy" width={1200} height={900} className="aspect-[4/3] w-full object-cover object-top" />
                         </div>
                         <div className="shot-frame absolute -bottom-2 right-3 aspect-[9/19] w-[30%] overflow-hidden rounded-[1.4rem] border-[5px] border-ink-950 bg-white sm:right-6" style={{ boxShadow: "0 24px 40px -18px oklch(0.16 0.035 53 / 0.6)" }}>
                           {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP */}

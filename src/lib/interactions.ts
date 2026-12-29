@@ -7,7 +7,7 @@
 const clamp = (v: number, a = 0, b = 1) => Math.min(Math.max(v, a), b);
 const peso = (n: number) => "₱" + Math.round(n).toLocaleString("en-PH");
 
-export function initInteractions(opts: { messenger: string; trailImages: string[]; showcase?: string[] }) {
+export function initInteractions(opts: { messenger: string; showcase?: string[] }) {
   const ac = new AbortController();
   const { signal } = ac;
   const timers: number[] = [];
@@ -200,13 +200,9 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
       }, { signal });
     });
 
-    // Hero parallax + photo trail
+    // Hero parallax: the devices and chips lean toward the mouse
     if (hero) {
       const layers = $$<HTMLElement>("[data-parallax]", hero);
-      const trail = hero.querySelector<HTMLElement>("[data-trail]");
-      let lx = -1e9, ly = -1e9, n = 0;
-      const live: HTMLElement[] = [];
-      opts.trailImages.forEach((s) => { const i = new Image(); i.src = s; });
       hero.addEventListener("pointermove", (e) => {
         const r = hero.getBoundingClientRect();
         const cx = (e.clientX - r.left) / r.width - 0.5;
@@ -217,31 +213,6 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
           const f = Number(l.dataset.parallax);
           l.style.transform = `translate3d(${cx * f}px, ${cy * f}px, 0)`;
         });
-        if (!trail || e.pointerType !== "mouse") return;
-        const x = e.clientX - r.left, y = e.clientY - r.top;
-        if (Math.hypot(x - lx, y - ly) < 120) return;
-        lx = x; ly = y;
-        const card = document.createElement("div");
-        const tilt = (Math.random() * 2 - 1) * 10;
-        card.className = "absolute w-[clamp(9rem,17vw,14rem)] aspect-[4/3] rounded-2xl ring-1 ring-white/70 bg-cover bg-top";
-        Object.assign(card.style, {
-          left: `${x}px`, top: `${y}px`, translate: "-50% -50%",
-          backgroundImage: `url(${opts.trailImages[n++ % opts.trailImages.length]})`,
-          boxShadow: "0 18px 40px -14px oklch(0.27 0.05 53 / 0.45)",
-        });
-        trail.appendChild(card);
-        live.push(card);
-        const a = card.animate(
-          [{ transform: `scale(.5) rotate(${tilt * 0.3}deg)`, opacity: 0 }, { transform: `scale(1) rotate(${tilt}deg)`, opacity: 1 }],
-          { duration: 420, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }
-        );
-        a.onfinish = () => {
-          card.animate(
-            [{ transform: `scale(1) rotate(${tilt}deg)`, opacity: 1 }, { transform: `translateY(70px) scale(.9) rotate(${tilt * 1.5}deg)`, opacity: 0 }],
-            { duration: 900, delay: 600, easing: "cubic-bezier(.55,0,.75,.3)", fill: "forwards" }
-          ).onfinish = () => { card.remove(); const i = live.indexOf(card); if (i >= 0) live.splice(i, 1); };
-        };
-        while (live.length > 7) live.shift()?.remove();
       }, { signal });
       hero.addEventListener("pointerleave", () => {
         layers.forEach((l) => (l.style.transform = ""));
