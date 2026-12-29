@@ -355,3 +355,78 @@ html.no-intro { --intro: 0.05s; }
   @container (max-width: 30rem) { .cfg-hero { grid-template-columns: 1fr; } .cfg-art { display: none; } .cfg-items { grid-template-columns: 1fr; } .cfg-item { grid-template-columns: 3rem 1fr auto; align-items: center; } }
   @media (prefers-reduced-motion: reduce) { .cfg-swap { animation: none; } }
 }
+
+/* ---------- Signature 3D builds ----------
+   JS (interactions.ts) writes three numbers as CSS variables:
+   --p  on .sig-track : how far you are through the pinned section, 0 → 1
+   --o  on each card  : its offset from the centre (-1 gone left, 0 front, 1 waiting right)
+   --x / --a          : sideways shift and opacity worked out from --o
+   --e  on each card  : on phones, how far it still has to "land" (1 → 0)
+   CSS turns those numbers into 3D transforms, so the GPU does the work. */
+@layer components {
+  .sig-stage { display: grid; gap: 1.5rem; }
+  .sig-card {
+    transform-origin: 50% 0%;
+    transform: perspective(1100px) rotateX(calc(var(--e, 0) * 22deg)) translateY(calc(var(--e, 0) * 2.5rem));
+    opacity: calc(1 - var(--e, 0) * 0.7);
+  }
+  .sig-bar { scale: var(--p, 0) 1; }
+
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    /* Tall track + sticky child = the section "pins" while you scroll through it. */
+    .sig-track { height: calc(100svh + var(--n) * 70svh); }
+    .sig-pin { position: sticky; top: 3.5rem; height: calc(100svh - 3.5rem); display: flex; align-items: center; overflow: clip; }
+    .sig-stage { display: block; position: relative; height: min(44rem, calc(100svh - 9rem)); perspective: 1800px; }
+    .sig-card {
+      position: absolute; inset: 0;
+      transform-origin: 50% 50%;
+      /* --x: sideways shift, --ao: distance from the front, --o: which way to turn, --a: opacity */
+      transform: translate3d(var(--x, 0%), 0, calc(var(--ao, 0) * -26rem)) rotateY(calc(var(--o, 0) * -38deg));
+      opacity: var(--a, 1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) { .sig-card { transform: none; opacity: 1; } }
+}
+
+/* ---------- Hero: 3D browser + phone ----------
+   --h  : how far the hero has scrolled away (0 → 1), set by the scroll loop
+   --rx / --ry : mouse tilt, set by the hero's pointermove handler */
+@layer components {
+  .device { perspective: 1400px; }
+  .device-rig {
+    position: absolute; inset: 0; transform-style: preserve-3d;
+    transform:
+      translateY(calc(var(--h, 0) * -2.5rem))
+      rotateX(calc(7deg + var(--rx, 0deg) - var(--h, 0) * 10deg))
+      rotateY(calc(-16deg + var(--ry, 0deg) + var(--h, 0) * 26deg));
+    transition: transform 0.6s var(--ease-out-soft);
+  }
+  .device-browser {
+    position: absolute; left: -2%; top: 9%; width: 94%;
+    transform: translateZ(-70px) rotateY(10deg);
+    box-shadow: 0 40px 70px -30px oklch(0.27 0.05 53 / 0.45);
+  }
+  .device-phone {
+    position: absolute; right: -3%; bottom: 0; width: 37%; aspect-ratio: 9 / 19.5;
+    border-radius: 2.1rem; padding: 0.45rem; background: var(--color-ink-950);
+    transform-style: preserve-3d; transform: translateZ(60px) rotateY(-6deg);
+    box-shadow: 0 50px 60px -30px oklch(0.2 0.03 53 / 0.6), inset 0 0 0 1.5px oklch(0.45 0.01 53);
+  }
+  /* A second, darker phone shape pushed back 14px = the phone's thickness when it turns. */
+  .device-phone::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit;
+    background: linear-gradient(90deg, oklch(0.32 0.01 53), oklch(0.16 0.01 53));
+    transform: translateZ(-14px);
+  }
+  .device-glass { position: relative; height: 100%; overflow: hidden; border-radius: 1.7rem; background: var(--color-paper-2); }
+  .device-notch { position: absolute; top: 0.45rem; left: 50%; translate: -50% 0; width: 32%; height: 0.95rem; border-radius: 1rem; background: var(--color-ink-950); }
+  .device-screen { opacity: 0; scale: 1.04; transition: opacity 0.7s var(--ease-out-soft), scale 1.2s var(--ease-out-soft); }
+  .device-screen.is-active { opacity: 1; scale: 1; }
+  /* Long phone screenshots slowly scroll, like someone browsing the site. */
+  .device-screen.is-long.is-active { animation: phone-browse 3.6s 0.5s var(--ease-out-soft) both; }
+  @keyframes phone-browse { to { translate: 0 -38%; } }
+  @media (prefers-reduced-motion: reduce) {
+    .device-rig { transform: rotateX(6deg) rotateY(-14deg); transition: none; }
+    .device-screen, .device-screen.is-active { transition: none; animation: none; scale: 1; }
+  }
+}

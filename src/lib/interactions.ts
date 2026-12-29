@@ -7,7 +7,7 @@
 const clamp = (v: number, a = 0, b = 1) => Math.min(Math.max(v, a), b);
 const peso = (n: number) => "₱" + Math.round(n).toLocaleString("en-PH");
 
-export function initInteractions(opts: { messenger: string; trailImages: string[] }) {
+export function initInteractions(opts: { messenger: string; trailImages: string[]; showcase?: string[] }) {
   const ac = new AbortController();
   const { signal } = ac;
   const timers: number[] = [];
@@ -61,10 +61,18 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
   const progress = document.querySelector<HTMLElement>("[data-progress]");
   const fab = document.querySelector<HTMLElement>(".fab");
   const hero = document.getElementById("hero");
+  const device = document.querySelector<HTMLElement>("[data-device]");
   const scrubs = $$<HTMLElement>("[data-scrub]").map((el) => ({ el, words: $$<HTMLElement>(".w", el) }));
   const stacks = $$<HTMLElement>("[data-card]");
   const processes = $$<HTMLElement>("[data-process]").map((el) => ({ el, steps: $$<HTMLElement>("[data-step]", el) }));
   const wide = window.matchMedia("(min-width: 768px)");
+  // Signature 3D builds: one pinned "turntable" on desktop, landing cards on phones.
+  const tables = $$<HTMLElement>("[data-turntable]").map((el) => ({
+    el,
+    cards: $$<HTMLElement>("[data-sig-card]", el),
+    count: el.querySelector<HTMLElement>("[data-sig-count]"),
+  }));
+  const pinned = window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)");
   let frame = 0;
 
   const onFrame = () => {
@@ -78,6 +86,10 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
 
     if (progress) progress.style.scale = `${clamp(y / Math.max(max, 1))} 1`;
     if (fab && hero) fab.classList.toggle("is-on", hero.getBoundingClientRect().bottom < vh * 0.35);
+    if (device && hero && !reduce) {
+      const hr = hero.getBoundingClientRect();
+      device.style.setProperty("--h", clamp(-hr.top / Math.max(hr.height, 1)).toFixed(4));
+    }
 
     for (const { el, words } of scrubs) {
       const r = el.getBoundingClientRect();
@@ -99,6 +111,42 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
       });
     }
 
+    for (const { el, cards, count } of tables) {
+      const r = el.getBoundingClientRect();
+      const n = cards.length;
+      if (pinned.matches) {
+        // 0 when the section's top reaches the header, 1 when its bottom leaves the screen.
+        const p = clamp(-r.top / Math.max(r.height - vh, 1));
+        el.style.setProperty("--p", p.toFixed(4));
+        // Hold each card still for a moment: ease the position between whole numbers.
+        const raw = p * (n - 1);
+        const base = Math.floor(raw);
+        const f = raw - base;
+        const eased = base + clamp((f - 0.2) / 0.6) ** 2 * (3 - 2 * clamp((f - 0.2) / 0.6));
+        let front = 0;
+        cards.forEach((c, i) => {
+          const o = i - eased;
+          const ao = Math.min(Math.abs(o), 1.4);
+          c.style.setProperty("--o", o.toFixed(4));
+          c.style.setProperty("--ao", ao.toFixed(4));
+          // Cards that have had their turn slide away less and fade out fast, so they never sit over the heading.
+          c.style.setProperty("--x", `${(o < 0 ? o * 30 : o * 62).toFixed(2)}%`);
+          c.style.setProperty("--a", clamp(o < 0 ? 1 - ao * 1.8 : 1 - ao * 0.85).toFixed(3));
+          c.style.zIndex = String(100 - Math.round(ao * 50));
+          c.style.pointerEvents = ao < 0.5 ? "" : "none";
+          if (ao < 0.5) front = i;
+        });
+        if (count) count.textContent = String(front + 1).padStart(2, "0");
+      } else {
+        el.style.setProperty("--p", "1");
+        cards.forEach((c) => {
+          c.style.zIndex = ""; c.style.pointerEvents = "";
+          const t = c.getBoundingClientRect().top;
+          c.style.setProperty("--e", reduce ? "0" : clamp((t - vh * 0.55) / (vh * 0.45)).toFixed(4));
+        });
+      }
+    }
+
     for (const { el, steps } of processes) {
       const r = el.getBoundingClientRect();
       const line = reduce ? 1 : clamp((vh * 0.75 - r.top) / (r.height * 0.9));
@@ -110,6 +158,16 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
   window.addEventListener("scroll", request, { passive: true, signal });
   window.addEventListener("resize", request, { signal });
   onFrame();
+
+  // Keyboard users: tabbing into a card that is turned away scrolls the turntable to it.
+  for (const { el, cards } of tables) {
+    cards.forEach((c, i) => c.addEventListener("focusin", () => {
+      if (!pinned.matches) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const range = el.offsetHeight - window.innerHeight;
+      window.scrollTo({ top: top + (range * i) / Math.max(cards.length - 1, 1), behavior: "auto" });
+    }, { signal }));
+  }
 
   /* ---------- Pointer effects (mouse only) ---------- */
   if (fine && !reduce) {
@@ -153,6 +211,8 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
         const r = hero.getBoundingClientRect();
         const cx = (e.clientX - r.left) / r.width - 0.5;
         const cy = (e.clientY - r.top) / r.height - 0.5;
+        device?.style.setProperty("--ry", `${(cx * 18).toFixed(2)}deg`);
+        device?.style.setProperty("--rx", `${(-cy * 10).toFixed(2)}deg`);
         layers.forEach((l) => {
           const f = Number(l.dataset.parallax);
           l.style.transform = `translate3d(${cx * f}px, ${cy * f}px, 0)`;
@@ -183,10 +243,37 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
         };
         while (live.length > 7) live.shift()?.remove();
       }, { signal });
-      hero.addEventListener("pointerleave", () => layers.forEach((l) => (l.style.transform = "")), { signal });
+      hero.addEventListener("pointerleave", () => {
+        layers.forEach((l) => (l.style.transform = ""));
+        device?.style.setProperty("--rx", "0deg");
+        device?.style.setProperty("--ry", "0deg");
+      }, { signal });
     }
   }
 
+
+  /* ---------- Hero devices: cycle through every demo ---------- */
+  if (device && !reduce) {
+    const screens = $$<HTMLElement>("[data-screen]", device);
+    const total = new Set(screens.map((el) => el.dataset.screen)).size;
+    const label = document.querySelector<HTMLElement>("[data-device-name]");
+    const names = (opts.showcase ?? []);
+    let at = 0;
+    let visible = true;
+    const show = (k: number) => {
+      screens.forEach((el) => {
+        const on = Number(el.dataset.screen) === k;
+        // Re-adding the class restarts the "browse" animation on long screenshots.
+        if (on) { el.classList.remove("is-active"); void el.offsetWidth; }
+        el.classList.toggle("is-active", on);
+      });
+      if (label && names[k]) label.textContent = names[k];
+    };
+    const watch = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    watch.observe(device);
+    const id = window.setInterval(() => { if (visible && !document.hidden) show((at = (at + 1) % total)); }, 3800);
+    signal.addEventListener("abort", () => { clearInterval(id); watch.disconnect(); });
+  }
 
   /* ---------- Active section in the header ---------- */
   const navLinks = $$<HTMLAnchorElement>("[data-nav]");
