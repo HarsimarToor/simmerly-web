@@ -436,7 +436,6 @@ export default function Home() {
                         <div className="sig-shot h-full overflow-hidden rounded-[1.35rem] ring-1 ring-white/15">
                           {dm.video ? (
                             <video data-autoplay muted loop playsInline preload="none" poster={dm.image} width={1200} height={750} aria-label={`Screen recording of the ${dm.name} demo website`} className="aspect-[16/10] size-full object-cover object-top">
-                              <source src={`${dm.video}.webm`} type="video/webm" />
                               <source src={`${dm.video}.mp4`} type="video/mp4" />
                             </video>
                           ) : (
