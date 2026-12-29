@@ -434,8 +434,15 @@ export default function Home() {
                     >
                       <div className="relative min-h-0 flex-1">
                         <div className="sig-shot h-full overflow-hidden rounded-[1.35rem] ring-1 ring-white/15">
-                          {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP */}
-                          <img src={dm.image} alt={`${dm.name} demo website on a laptop`} loading="lazy" width={1200} height={750} className="aspect-[16/10] size-full object-cover object-top" />
+                          {dm.video ? (
+                            <video data-autoplay muted loop playsInline preload="none" poster={dm.image} width={1200} height={750} aria-label={`Screen recording of the ${dm.name} demo website`} className="aspect-[16/10] size-full object-cover object-top">
+                              <source src={`${dm.video}.webm`} type="video/webm" />
+                              <source src={`${dm.video}.mp4`} type="video/mp4" />
+                            </video>
+                          ) : (
+                            // eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP
+                            <img src={dm.image} alt={`${dm.name} demo website on a laptop`} loading="lazy" width={1200} height={750} className="aspect-[16/10] size-full object-cover object-top" />
+                          )}
                         </div>
                         <div className="absolute -bottom-3 right-4 aspect-[9/19.5] w-[22%] overflow-hidden rounded-[1.3rem] border-[5px] border-ink-950 bg-ink-950" style={{ boxShadow: "0 24px 40px -16px oklch(0.05 0.01 53 / 0.8)" }}>
                           {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP */}

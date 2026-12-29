@@ -484,6 +484,21 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
     movePill();
   }
 
+  /* ---------- Demo videos: play only while on screen ---------- */
+  // preload="none" means nothing downloads until the card comes near the screen.
+  // Reduced motion: the video never autoplays, the poster screenshot stays.
+  const vids = $$<HTMLVideoElement>("video[data-autoplay]");
+  if (vids.length && !reduce) {
+    const vio = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        const v = e.target as HTMLVideoElement;
+        if (e.isIntersecting) v.play().catch(() => {}); else v.pause();
+      }
+    }, { threshold: 0.25 });
+    vids.forEach((v) => vio.observe(v));
+    signal.addEventListener("abort", () => vio.disconnect());
+  }
+
   return () => {
     ac.abort();
     io.disconnect();

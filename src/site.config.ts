@@ -63,6 +63,8 @@ export const signatureDemos = [
     line: "Six drinks that splash in 3D. Pick a size, the ice and the sweetness, then book a table.",
     url: "https://tagay-bar-npm.vercel.app",
     image: "/work/tagay.webp",
+    // Screen recording of the real site, plays muted in the 3D section. "" shows the screenshot instead.
+    video: "/work/tagay",
     phone: "/work/tagay-phone.webp",
     features: ["3D drink carousel", "Make-it-yours order builder", "Table booking", "Order tracking"],
     theme: { bg: "oklch(0.52 0.15 262)", accent: "oklch(0.86 0.11 75)", text: "oklch(0.98 0.01 262)" },
@@ -74,6 +76,7 @@ export const signatureDemos = [
     line: "Real 3D pieces you can turn, and a ring you can try on with your own camera.",
     url: "https://shitomai.vercel.app",
     image: "/work/shitomai.webp",
+    video: "",
     phone: "/work/shitomai-phone.webp",
     features: ["Turn every piece in 3D", "Camera ring try-on", "Gem color switcher", "Shopping bag"],
     theme: { bg: "oklch(0.25 0.08 20)", accent: "oklch(0.8 0.12 85)", text: "oklch(0.97 0.015 85)" },
