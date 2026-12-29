@@ -275,13 +275,28 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
     signal.addEventListener("abort", () => { clearInterval(id); watch.disconnect(); });
   }
 
-  /* ---------- Active section in the header ---------- */
+  /* ---------- Active section in the header + gliding underline ---------- */
   const navLinks = $$<HTMLAnchorElement>("[data-nav]");
+  // Each link row has one .nav-ind bar. We measure the current link and move the bar under it;
+  // CSS animates translate + width, so it glides from link to link instead of jumping.
+  const placeInd = () => {
+    $$<HTMLElement>("[data-nav-ind]").forEach((ind) => {
+      const row = ind.parentElement!;
+      const cur = row.querySelector<HTMLElement>('[aria-current="true"]');
+      if (!cur || !cur.offsetWidth) { ind.style.setProperty("--o", "0"); return; }
+      const r = row.getBoundingClientRect(), c = cur.getBoundingClientRect();
+      ind.style.setProperty("--x", `${c.left - r.left}px`);
+      ind.style.setProperty("--w", `${c.width}px`);
+      ind.style.setProperty("--o", "1");
+    });
+  };
+  window.addEventListener("resize", placeInd, { signal });
   if (navLinks.length) {
     const spy = new IntersectionObserver((entries) => {
       for (const e of entries) {
         if (!e.isIntersecting) continue;
         navLinks.forEach((a) => a.setAttribute("aria-current", String(a.dataset.nav === e.target.id)));
+        placeInd();
       }
     }, { rootMargin: "-45% 0px -50% 0px" });
     new Set(navLinks.map((a) => a.dataset.nav!)).forEach((id) => { const sec = document.getElementById(id); if (sec) spy.observe(sec); });
@@ -403,6 +418,71 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- external m.me link
     else window.location.assign(url); // popup blocked: open in this tab instead
   }, { signal });
+
+  /* ---------- Hero "90+" counts up when the intro ends ---------- */
+  $$<HTMLElement>("[data-intro-count]").forEach((el) => {
+    if (reduce) return;
+    const to = Number(el.dataset.introCount);
+    const delay = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--intro")) * 1000 + 900;
+    el.textContent = "0";
+    timers.push(window.setTimeout(() => {
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const t = clamp((now - t0) / 1400);
+        el.textContent = String(Math.round(to * (1 - Math.pow(1 - t, 4))));
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }, delay));
+  });
+
+  /* ---------- Spotlight that follows the mouse in the dark 3D section ---------- */
+  if (fine && !reduce) {
+    $$<HTMLElement>(".sig").forEach((el) => {
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        el.style.setProperty("--my", `${e.clientY - r.top}px`);
+        el.style.setProperty("--spot-o", "1");
+      }, { signal });
+      el.addEventListener("pointerleave", () => el.style.setProperty("--spot-o", "0"), { signal });
+    });
+  }
+
+  /* ---------- Pricing filter: sliding pill + animated re-sort (FLIP) ---------- */
+  const filter = document.querySelector<HTMLElement>("[data-filter]");
+  if (filter) {
+    const btns = $$<HTMLButtonElement>("button[data-kind]", filter);
+    const pill = filter.querySelector<HTMLElement>("[data-filter-pill]")!;
+    const items = $$<HTMLElement>("[data-kind-item]");
+    const movePill = () => {
+      const on = btns.find((b) => b.getAttribute("aria-pressed") === "true")!;
+      pill.style.setProperty("--x", `${on.offsetLeft}px`);
+      pill.style.setProperty("--w", `${on.offsetWidth}px`);
+    };
+    const apply = (kind: string) => {
+      btns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.kind === kind)));
+      movePill();
+      // FLIP: First (measure), Last (change the layout), Invert (jump back), Play (animate to 0).
+      const before = new Map(items.map((el) => [el, el.getBoundingClientRect()]));
+      items.forEach((el) => {
+        const show = kind === "all" || el.dataset.kindItem === kind;
+        el.classList.add("is-in");
+        el.hidden = !show;
+      });
+      if (reduce) return;
+      items.forEach((el) => {
+        if (el.hidden) return;
+        const a = before.get(el)!, b = el.getBoundingClientRect();
+        if (!a.width) { el.animate([{ opacity: 0, transform: "scale(0.92)" }, { opacity: 1, transform: "none" }], { duration: 450, easing: "cubic-bezier(0.22,1,0.36,1)" }); return; }
+        const dx = a.left - b.left, dy = a.top - b.top;
+        if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 550, easing: "cubic-bezier(0.22,1,0.36,1)" });
+      });
+    };
+    btns.forEach((b) => b.addEventListener("click", () => apply(b.dataset.kind!), { signal }));
+    window.addEventListener("resize", movePill, { signal });
+    movePill();
+  }
 
   return () => {
     ac.abort();

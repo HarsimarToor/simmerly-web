@@ -10,7 +10,7 @@ export default function Interactions() {
       initInteractions({
         messenger: site.messenger,
         trailImages: [...demos, ...signatureDemos].map((d) => d.image),
-        showcase: [...demos, ...signatureDemos].map((d) => d.name),
+        showcase: signatureDemos.map((d) => d.name),
       }),
     []
   );

@@ -2,8 +2,8 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { site, demos, signatureDemos, packages, addons, peso } from "@/site.config";
 import Interactions from "@/components/Interactions";
-import { Lines, Words } from "@/components/text";
-import { ArrowIcon, CheckIcon, MessengerIcon, PlusIcon } from "@/components/icons";
+import { Lines, Settle, Words } from "@/components/text";
+import { ArrowIcon, CheckIcon, CubeArrowIcon, MessengerIcon, PlusIcon } from "@/components/icons";
 
 const founderFacts = [
   ["1st Runner-Up", "Best Start-Up, LIFTOFF SBG Expo 2026"],
@@ -11,11 +11,11 @@ const founderFacts = [
   ["Speaks your language", "English, Filipino and Bisaya"],
 ];
 
-// Everything the hero phone cycles through: the three standard demos, then the signature ones.
-const showcase = [
-  ...demos.map((dm) => ({ slug: dm.slug, name: dm.name, desktop: dm.image, phone: dm.image.replace(".webp", "-full.webp"), long: true })),
-  ...signatureDemos.map((dm) => ({ slug: dm.slug, name: dm.name, desktop: dm.image, phone: dm.phone, long: false })),
-];
+// The hero devices lead with our best work: the signature 3D builds.
+const showcase = signatureDemos.map((dm) => ({ slug: dm.slug, name: dm.name, desktop: dm.image, phone: dm.phone, long: false }));
+
+// Which pricing filter tab a package belongs to.
+const kindOf = (niche: string) => (niche.startsWith("Cafe") ? "cafe" : niche.startsWith("Dental") ? "clinic" : "clothing");
 
 const d = (s: number) => ({ "--d": `${s}s` }) as CSSProperties;
 
@@ -111,7 +111,8 @@ export default function Home() {
                 {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
                 <img src="/logo-dark.webp" alt={site.name} width={335} height={64} className="header-logo w-auto" />
               </a>
-              <ul className="hidden items-center gap-5 text-[0.9375rem] font-medium md:flex lg:gap-7">
+              <ul className="relative hidden items-center gap-5 text-[0.9375rem] font-medium md:flex lg:gap-7">
+                <span aria-hidden data-nav-ind className="nav-ind" />
                 {nav.map(([t, h, id]) => (
                   <li key={h} className={h === "#how" ? "hidden lg:block" : undefined}>
                     <a data-nav={id} className="navlink relative py-1 text-ink-700 transition-colors hover:text-ink-950" href={h}>
@@ -127,7 +128,8 @@ export default function Home() {
               </a>
             </div>
             {/* Phones: the same links on a second row, always visible */}
-            <ul className="header-links flex items-center justify-between text-[0.9375rem] font-medium sm:justify-start sm:gap-8 md:hidden">
+            <ul className="header-links relative flex items-center justify-between text-[0.9375rem] font-medium sm:justify-start sm:gap-8 md:hidden">
+              <span aria-hidden data-nav-ind className="nav-ind" />
               {nav.filter(([, h]) => h !== "#how").map(([t, h, id]) => (
                 <li key={h}>
                   <a data-nav={id} className="navlink relative inline-block py-2 text-ink-700" href={h}>
@@ -154,9 +156,9 @@ export default function Home() {
                 </span>
                 Web design in {site.city.split(",")[0]} · Taking new clients
               </p>
-              <h1 className="mt-7 text-[clamp(2.9rem,8.2vw,6.75rem)] font-semibold leading-[0.98] tracking-[-0.045em]">
-                <Lines
-                  start={0.08}
+              <h1 className="settle mt-7 text-[clamp(2.9rem,8.2vw,6.75rem)] font-semibold leading-[0.98] tracking-[-0.045em]">
+                <Settle
+                  start={0.05}
                   lines={[
                     "We build websites",
                     "for Davao",
@@ -174,7 +176,12 @@ export default function Home() {
                 Fast, beautiful sites for cafes, dental clinics and clothing brands, so people who search for you find you,
                 trust you and message you.
               </p>
-              <div className="pop mt-9 flex flex-wrap gap-3" style={d(0.55)}>
+              <a href="#signature" data-magnetic className="pop btn btn-3d mt-9" style={d(0.5)}>
+                <CubeArrowIcon className="size-5" />
+                See our 3D websites
+                <span className="btn-3d-tag">New</span>
+              </a>
+              <div className="pop mt-3 flex flex-wrap gap-3" style={d(0.6)}>
                 <a href={site.messenger} target="_blank" rel="noopener" data-magnetic className="btn btn-sun">
                   <MessengerIcon className="size-5" />
                   Message us on Messenger
@@ -229,7 +236,7 @@ export default function Home() {
               </div>
               <div data-parallax="54" className="absolute -left-4 -top-6 z-40 transition-transform duration-500 ease-out-soft">
                 <div className="float glass rounded-2xl px-4 py-3" style={{ animationDelay: "-3.5s" }}>
-                  <p className="font-mono text-2xl font-semibold leading-none text-sun-700">90+</p>
+                  <p className="font-mono text-2xl font-semibold leading-none text-sun-700"><span data-intro-count="90">90</span>+</p>
                   <p className="mt-1 text-sm font-medium text-ink-700">Mobile speed target</p>
                 </div>
               </div>
@@ -555,9 +562,15 @@ export default function Home() {
             <p data-reveal className="mt-6 max-w-[36rem] text-lg leading-relaxed text-ink-700">
               Every price is a starting point. After a free call, you get a fixed quote in writing before any work begins.
             </p>
-            <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div data-filter role="group" aria-label="Filter prices by business" className="filter glass relative mt-10 inline-flex max-w-full flex-wrap rounded-full p-1.5">
+              <span aria-hidden data-filter-pill className="filter-pill" />
+              {[["all", "All"], ["cafe", "Cafe"], ["clinic", "Clinic"], ["clothing", "Clothing"], ["3d", "3D"]].map(([k, t], i) => (
+                <button key={k} type="button" data-kind={k} aria-pressed={i === 0} className="filter-btn">{t}</button>
+              ))}
+            </div>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {packages.map((p, i) => (
-                <article key={p.name} data-reveal style={d(i * 0.08)} className="spot glass flex flex-col rounded-3xl p-7 transition-transform duration-500 ease-out-soft hover:-translate-y-2">
+                <article key={p.name} data-kind-item={kindOf(p.niche)} data-reveal style={d(i * 0.08)} className="spot glass flex flex-col rounded-3xl p-7 transition-transform duration-500 ease-out-soft hover:-translate-y-2">
                   <p className="text-[0.9375rem] font-medium text-ink-600">{p.niche}</p>
                   <h3 className="mt-1 text-xl font-semibold tracking-tight">{p.name}</h3>
                   <p className="mt-6 text-[0.9375rem] font-medium text-ink-600">Starts at</p>
@@ -571,7 +584,7 @@ export default function Home() {
                 </article>
               ))}
             </div>
-            <article data-reveal className="mt-4 grid items-center gap-6 rounded-3xl bg-ink-950 p-7 text-paper sm:p-9 md:grid-cols-[1fr_auto]" style={{ boxShadow: "0 30px 60px -30px oklch(0.209 0.01 53 / 0.55)" }}>
+            <article data-kind-item="3d" data-reveal className="mt-4 grid items-center gap-6 rounded-3xl bg-ink-950 p-7 text-paper sm:p-9 md:grid-cols-[1fr_auto]" style={{ boxShadow: "0 30px 60px -30px oklch(0.209 0.01 53 / 0.55)" }}>
               <div>
                 <p className="text-[0.9375rem] font-medium text-sun-300">Signature 3D site</p>
                 <h3 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">Custom quote, built around your idea.</h3>
