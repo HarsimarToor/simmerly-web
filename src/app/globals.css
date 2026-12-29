@@ -409,16 +409,15 @@ html.no-intro { --intro: 0.05s; }
   .device-phone {
     position: absolute; right: -3%; bottom: 0; width: 37%; aspect-ratio: 9 / 19.5;
     border-radius: 2.1rem; padding: 0.45rem; background: var(--color-ink-950);
-    transform-style: preserve-3d; transform: translateZ(60px) rotateY(-6deg);
-    box-shadow: 0 50px 60px -30px oklch(0.2 0.03 53 / 0.6), inset 0 0 0 1.5px oklch(0.45 0.01 53);
+    /* Flat on purpose: iPhone Safari drops the screen of a 3D-nested element with rounded,
+       clipped content (that was the blank phone). The phone's edge is now a solid shadow. */
+    transform-style: flat; transform: translateZ(60px) rotateY(-6deg);
+    box-shadow: 7px 2px 0 -1px oklch(0.24 0.01 53), 0 50px 60px -30px oklch(0.2 0.03 53 / 0.6), inset 0 0 0 1.5px oklch(0.45 0.01 53);
   }
-  /* A second, darker phone shape pushed back 14px = the phone's thickness when it turns. */
-  .device-phone::before {
-    content: ""; position: absolute; inset: 0; border-radius: inherit;
-    background: linear-gradient(90deg, oklch(0.32 0.01 53), oklch(0.16 0.01 53));
-    transform: translateZ(-14px);
+  .device-glass {
+    position: relative; height: 100%; overflow: hidden; border-radius: 1.7rem; background: var(--color-ink-950);
+    isolation: isolate; -webkit-mask-image: -webkit-radial-gradient(white, black); /* Safari: keep the rounded clip on moving layers */
   }
-  .device-glass { position: relative; height: 100%; overflow: hidden; border-radius: 1.7rem; background: var(--color-paper-2); }
   .device-notch { position: absolute; top: 0.45rem; left: 50%; translate: -50% 0; width: 32%; height: 0.95rem; border-radius: 1rem; background: var(--color-ink-950); }
   .device-screen { opacity: 0; scale: 1.04; transition: opacity 0.7s var(--ease-out-soft), scale 1.2s var(--ease-out-soft); }
   .device-screen.is-active { opacity: 1; scale: 1; z-index: 2; }
