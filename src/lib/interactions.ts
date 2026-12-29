@@ -7,7 +7,7 @@
 const clamp = (v: number, a = 0, b = 1) => Math.min(Math.max(v, a), b);
 const peso = (n: number) => "₱" + Math.round(n).toLocaleString("en-PH");
 
-export function initInteractions(opts: { messenger: string; trailImages: string[] }) {
+export function initInteractions(opts: { messenger: string; showcase?: string[] }) {
   const ac = new AbortController();
   const { signal } = ac;
   const timers: number[] = [];
@@ -61,10 +61,18 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
   const progress = document.querySelector<HTMLElement>("[data-progress]");
   const fab = document.querySelector<HTMLElement>(".fab");
   const hero = document.getElementById("hero");
+  const device = document.querySelector<HTMLElement>("[data-device]");
   const scrubs = $$<HTMLElement>("[data-scrub]").map((el) => ({ el, words: $$<HTMLElement>(".w", el) }));
   const stacks = $$<HTMLElement>("[data-card]");
   const processes = $$<HTMLElement>("[data-process]").map((el) => ({ el, steps: $$<HTMLElement>("[data-step]", el) }));
   const wide = window.matchMedia("(min-width: 768px)");
+  // Signature 3D builds: one pinned "turntable" on desktop, landing cards on phones.
+  const tables = $$<HTMLElement>("[data-turntable]").map((el) => ({
+    el,
+    cards: $$<HTMLElement>("[data-sig-card]", el),
+    count: el.querySelector<HTMLElement>("[data-sig-count]"),
+  }));
+  const pinned = window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)");
   let frame = 0;
 
   const onFrame = () => {
@@ -78,6 +86,10 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
 
     if (progress) progress.style.scale = `${clamp(y / Math.max(max, 1))} 1`;
     if (fab && hero) fab.classList.toggle("is-on", hero.getBoundingClientRect().bottom < vh * 0.35);
+    if (device && hero && !reduce) {
+      const hr = hero.getBoundingClientRect();
+      device.style.setProperty("--h", clamp(-hr.top / Math.max(hr.height, 1)).toFixed(4));
+    }
 
     for (const { el, words } of scrubs) {
       const r = el.getBoundingClientRect();
@@ -99,6 +111,42 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
       });
     }
 
+    for (const { el, cards, count } of tables) {
+      const r = el.getBoundingClientRect();
+      const n = cards.length;
+      if (pinned.matches) {
+        // 0 when the section's top reaches the header, 1 when its bottom leaves the screen.
+        const p = clamp(-r.top / Math.max(r.height - vh, 1));
+        el.style.setProperty("--p", p.toFixed(4));
+        // Hold each card still for a moment: ease the position between whole numbers.
+        const raw = p * (n - 1);
+        const base = Math.floor(raw);
+        const f = raw - base;
+        const eased = base + clamp((f - 0.2) / 0.6) ** 2 * (3 - 2 * clamp((f - 0.2) / 0.6));
+        let front = 0;
+        cards.forEach((c, i) => {
+          const o = i - eased;
+          const ao = Math.min(Math.abs(o), 1.4);
+          c.style.setProperty("--o", o.toFixed(4));
+          c.style.setProperty("--ao", ao.toFixed(4));
+          // Cards that have had their turn slide away less and fade out fast, so they never sit over the heading.
+          c.style.setProperty("--x", `${(o < 0 ? o * 30 : o * 62).toFixed(2)}%`);
+          c.style.setProperty("--a", clamp(o < 0 ? 1 - ao * 1.8 : 1 - ao * 0.85).toFixed(3));
+          c.style.zIndex = String(100 - Math.round(ao * 50));
+          c.style.pointerEvents = ao < 0.5 ? "" : "none";
+          if (ao < 0.5) front = i;
+        });
+        if (count) count.textContent = String(front + 1).padStart(2, "0");
+      } else {
+        el.style.setProperty("--p", "1");
+        cards.forEach((c) => {
+          c.style.zIndex = ""; c.style.pointerEvents = "";
+          const t = c.getBoundingClientRect().top;
+          c.style.setProperty("--e", reduce ? "0" : clamp((t - vh * 0.55) / (vh * 0.45)).toFixed(4));
+        });
+      }
+    }
+
     for (const { el, steps } of processes) {
       const r = el.getBoundingClientRect();
       const line = reduce ? 1 : clamp((vh * 0.75 - r.top) / (r.height * 0.9));
@@ -110,6 +158,16 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
   window.addEventListener("scroll", request, { passive: true, signal });
   window.addEventListener("resize", request, { signal });
   onFrame();
+
+  // Keyboard users: tabbing into a card that is turned away scrolls the turntable to it.
+  for (const { el, cards } of tables) {
+    cards.forEach((c, i) => c.addEventListener("focusin", () => {
+      if (!pinned.matches) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const range = el.offsetHeight - window.innerHeight;
+      window.scrollTo({ top: top + (range * i) / Math.max(cards.length - 1, 1), behavior: "auto" });
+    }, { signal }));
+  }
 
   /* ---------- Pointer effects (mouse only) ---------- */
   if (fine && !reduce) {
@@ -142,59 +200,74 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
       }, { signal });
     });
 
-    // Hero parallax + photo trail
+    // Hero parallax: the devices and chips lean toward the mouse
     if (hero) {
       const layers = $$<HTMLElement>("[data-parallax]", hero);
-      const trail = hero.querySelector<HTMLElement>("[data-trail]");
-      let lx = -1e9, ly = -1e9, n = 0;
-      const live: HTMLElement[] = [];
-      opts.trailImages.forEach((s) => { const i = new Image(); i.src = s; });
       hero.addEventListener("pointermove", (e) => {
         const r = hero.getBoundingClientRect();
         const cx = (e.clientX - r.left) / r.width - 0.5;
         const cy = (e.clientY - r.top) / r.height - 0.5;
+        device?.style.setProperty("--ry", `${(cx * 18).toFixed(2)}deg`);
+        device?.style.setProperty("--rx", `${(-cy * 10).toFixed(2)}deg`);
         layers.forEach((l) => {
           const f = Number(l.dataset.parallax);
           l.style.transform = `translate3d(${cx * f}px, ${cy * f}px, 0)`;
         });
-        if (!trail || e.pointerType !== "mouse") return;
-        const x = e.clientX - r.left, y = e.clientY - r.top;
-        if (Math.hypot(x - lx, y - ly) < 120) return;
-        lx = x; ly = y;
-        const card = document.createElement("div");
-        const tilt = (Math.random() * 2 - 1) * 10;
-        card.className = "absolute w-[clamp(9rem,17vw,14rem)] aspect-[4/3] rounded-2xl ring-1 ring-white/70 bg-cover bg-top";
-        Object.assign(card.style, {
-          left: `${x}px`, top: `${y}px`, translate: "-50% -50%",
-          backgroundImage: `url(${opts.trailImages[n++ % opts.trailImages.length]})`,
-          boxShadow: "0 18px 40px -14px oklch(0.27 0.05 53 / 0.45)",
-        });
-        trail.appendChild(card);
-        live.push(card);
-        const a = card.animate(
-          [{ transform: `scale(.5) rotate(${tilt * 0.3}deg)`, opacity: 0 }, { transform: `scale(1) rotate(${tilt}deg)`, opacity: 1 }],
-          { duration: 420, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }
-        );
-        a.onfinish = () => {
-          card.animate(
-            [{ transform: `scale(1) rotate(${tilt}deg)`, opacity: 1 }, { transform: `translateY(70px) scale(.9) rotate(${tilt * 1.5}deg)`, opacity: 0 }],
-            { duration: 900, delay: 600, easing: "cubic-bezier(.55,0,.75,.3)", fill: "forwards" }
-          ).onfinish = () => { card.remove(); const i = live.indexOf(card); if (i >= 0) live.splice(i, 1); };
-        };
-        while (live.length > 7) live.shift()?.remove();
       }, { signal });
-      hero.addEventListener("pointerleave", () => layers.forEach((l) => (l.style.transform = "")), { signal });
+      hero.addEventListener("pointerleave", () => {
+        layers.forEach((l) => (l.style.transform = ""));
+        device?.style.setProperty("--rx", "0deg");
+        device?.style.setProperty("--ry", "0deg");
+      }, { signal });
     }
   }
 
 
-  /* ---------- Active section in the header ---------- */
+  /* ---------- Hero devices: cycle through every demo ---------- */
+  if (device && !reduce) {
+    const screens = $$<HTMLElement>("[data-screen]", device);
+    const total = new Set(screens.map((el) => el.dataset.screen)).size;
+    const label = document.querySelector<HTMLElement>("[data-device-name]");
+    const names = (opts.showcase ?? []);
+    let at = 0;
+    let visible = true;
+    const show = (k: number) => {
+      screens.forEach((el) => {
+        const on = Number(el.dataset.screen) === k;
+        // Re-adding the class restarts the "browse" animation on long screenshots.
+        if (on) { el.classList.remove("is-active"); void el.offsetWidth; }
+        el.classList.toggle("is-active", on);
+      });
+      if (label && names[k]) label.textContent = names[k];
+    };
+    const watch = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    watch.observe(device);
+    const id = window.setInterval(() => { if (visible && !document.hidden) show((at = (at + 1) % total)); }, 3800);
+    signal.addEventListener("abort", () => { clearInterval(id); watch.disconnect(); });
+  }
+
+  /* ---------- Active section in the header + gliding underline ---------- */
   const navLinks = $$<HTMLAnchorElement>("[data-nav]");
+  // Each link row has one .nav-ind bar. We measure the current link and move the bar under it;
+  // CSS animates translate + width, so it glides from link to link instead of jumping.
+  const placeInd = () => {
+    $$<HTMLElement>("[data-nav-ind]").forEach((ind) => {
+      const row = ind.parentElement!;
+      const cur = row.querySelector<HTMLElement>('[aria-current="true"]');
+      if (!cur || !cur.offsetWidth) { ind.style.setProperty("--o", "0"); return; }
+      const r = row.getBoundingClientRect(), c = cur.getBoundingClientRect();
+      ind.style.setProperty("--x", `${c.left - r.left}px`);
+      ind.style.setProperty("--w", `${c.width}px`);
+      ind.style.setProperty("--o", "1");
+    });
+  };
+  window.addEventListener("resize", placeInd, { signal });
   if (navLinks.length) {
     const spy = new IntersectionObserver((entries) => {
       for (const e of entries) {
         if (!e.isIntersecting) continue;
         navLinks.forEach((a) => a.setAttribute("aria-current", String(a.dataset.nav === e.target.id)));
+        placeInd();
       }
     }, { rootMargin: "-45% 0px -50% 0px" });
     new Set(navLinks.map((a) => a.dataset.nav!)).forEach((id) => { const sec = document.getElementById(id); if (sec) spy.observe(sec); });
@@ -316,6 +389,104 @@ export function initInteractions(opts: { messenger: string; trailImages: string[
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- external m.me link
     else window.location.assign(url); // popup blocked: open in this tab instead
   }, { signal });
+
+  /* ---------- Hero "90+" counts up when the intro ends ---------- */
+  $$<HTMLElement>("[data-intro-count]").forEach((el) => {
+    if (reduce) return;
+    const to = Number(el.dataset.introCount);
+    const delay = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--intro")) * 1000 + 900;
+    el.textContent = "0";
+    timers.push(window.setTimeout(() => {
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const t = clamp((now - t0) / 1400);
+        el.textContent = String(Math.round(to * (1 - Math.pow(1 - t, 4))));
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }, delay));
+  });
+
+  /* ---------- Spotlight that follows the mouse in the dark 3D section ---------- */
+  if (fine && !reduce) {
+    $$<HTMLElement>(".sig").forEach((el) => {
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        el.style.setProperty("--my", `${e.clientY - r.top}px`);
+        el.style.setProperty("--spot-o", "1");
+      }, { signal });
+      el.addEventListener("pointerleave", () => el.style.setProperty("--spot-o", "0"), { signal });
+    });
+  }
+
+  /* ---------- Pricing filter: sliding pill + animated re-sort (FLIP) ---------- */
+  const filter = document.querySelector<HTMLElement>("[data-filter]");
+  if (filter) {
+    const btns = $$<HTMLButtonElement>("button[data-kind]", filter);
+    const pill = filter.querySelector<HTMLElement>("[data-filter-pill]")!;
+    const items = $$<HTMLElement>("[data-kind-item]");
+    const movePill = () => {
+      const on = btns.find((b) => b.getAttribute("aria-pressed") === "true")!;
+      pill.style.setProperty("--x", `${on.offsetLeft}px`);
+      pill.style.setProperty("--w", `${on.offsetWidth}px`);
+    };
+    const apply = (kind: string) => {
+      btns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.kind === kind)));
+      movePill();
+      // FLIP: First (measure), Last (change the layout), Invert (jump back), Play (animate to 0).
+      const before = new Map(items.map((el) => [el, el.getBoundingClientRect()]));
+      items.forEach((el) => {
+        const show = kind === "all" || el.dataset.kindItem === kind;
+        el.classList.add("is-in");
+        el.hidden = !show;
+      });
+      if (reduce) return;
+      items.forEach((el) => {
+        if (el.hidden) return;
+        const a = before.get(el)!, b = el.getBoundingClientRect();
+        if (!a.width) { el.animate([{ opacity: 0, transform: "scale(0.92)" }, { opacity: 1, transform: "none" }], { duration: 450, easing: "cubic-bezier(0.22,1,0.36,1)" }); return; }
+        const dx = a.left - b.left, dy = a.top - b.top;
+        if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 550, easing: "cubic-bezier(0.22,1,0.36,1)" });
+      });
+    };
+    btns.forEach((b) => b.addEventListener("click", () => apply(b.dataset.kind!), { signal }));
+    window.addEventListener("resize", movePill, { signal });
+    movePill();
+  }
+
+  /* ---------- Demo videos: play while on screen, with a visible play/pause button ---------- */
+  // preload="none" means nothing downloads until the card comes near the screen.
+  // Reduced motion: no autoplay, but the button still lets people start it themselves.
+  const vids = $$<HTMLVideoElement>("video[data-autoplay]");
+  if (vids.length) {
+    const userPaused = new WeakSet<HTMLVideoElement>();
+    const btnOf = (v: HTMLVideoElement) => v.closest("article")?.querySelector<HTMLButtonElement>("[data-vid-toggle]");
+    const sync = (v: HTMLVideoElement) => {
+      const b = btnOf(v); if (!b) return;
+      const playing = !v.paused;
+      b.setAttribute("aria-pressed", String(playing));
+      b.querySelector(".vid-label")!.textContent = playing ? "Pause video" : "Play video";
+    };
+    vids.forEach((v) => {
+      ["play", "pause", "playing"].forEach((ev) => v.addEventListener(ev, () => sync(v), { signal }));
+      btnOf(v)?.addEventListener("click", () => {
+        if (v.paused) { userPaused.delete(v); v.play().catch(() => sync(v)); }
+        else { userPaused.add(v); v.pause(); }
+      }, { signal });
+    });
+    if (!reduce) {
+      const vio = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          const v = e.target as HTMLVideoElement;
+          if (e.isIntersecting && !userPaused.has(v)) v.play().catch(() => sync(v));
+          else if (!e.isIntersecting) v.pause();
+        }
+      }, { threshold: 0.2 });
+      vids.forEach((v) => vio.observe(v));
+      signal.addEventListener("abort", () => vio.disconnect());
+    }
+  }
 
   return () => {
     ac.abort();

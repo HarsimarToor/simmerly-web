@@ -1,15 +1,21 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { site, demos, packages, addons, peso } from "@/site.config";
+import { site, demos, signatureDemos, packages, addons, peso } from "@/site.config";
 import Interactions from "@/components/Interactions";
-import { Lines, Words } from "@/components/text";
-import { ArrowIcon, CheckIcon, MessengerIcon, PlusIcon } from "@/components/icons";
+import { Lines, Settle, Words } from "@/components/text";
+import { ArrowIcon, CheckIcon, CubeArrowIcon, MessengerIcon, PlusIcon } from "@/components/icons";
 
 const founderFacts = [
   ["1st Runner-Up", "Best Start-Up, LIFTOFF SBG Expo 2026"],
   ["Fastest Solver", "Region XI IT Olympiad programming contest"],
   ["Speaks your language", "English, Filipino and Bisaya"],
 ];
+
+// The hero devices lead with our best work: the signature 3D builds.
+const showcase = signatureDemos.map((dm) => ({ slug: dm.slug, name: dm.name, desktop: dm.image, phone: dm.phone, long: false }));
+
+// Which pricing filter tab a package belongs to.
+const kindOf = (niche: string) => (niche.startsWith("Cafe") ? "cafe" : niche.startsWith("Dental") ? "clinic" : "clothing");
 
 const d = (s: number) => ({ "--d": `${s}s` }) as CSSProperties;
 
@@ -22,6 +28,7 @@ const steps = [
 
 const faqs = [
   ["How much does a website cost?", "Cafe and clinic sites start at ₱15,000 and clothing stores at ₱25,000. After a free call, we give you a fixed quote based on what you actually need."],
+  ["How much is a 3D website like Tagay or Shitomai?", "There's no list price, because every 3D site is built around a different idea. Tell us what you have in mind on a free call, and you'll get a fixed quote and timeline in writing before any work starts."],
   ["How long does it take?", "Cafe and clinic sites take 1–2 weeks once we have your photos and details. A basic store takes 2–3 weeks, and a full online store takes 2–4 weeks."],
   ["What does the monthly fee cover?", "Hosting, your domain renewal, any content changes you ask for (prices, menu, staff, hours), fixes, and checking that your forms still deliver. It starts at ₱1,500 a month."],
   ["Can I update the site myself?", "You don't need to. Send us the change on Messenger and we make it, as part of your monthly care."],
@@ -31,7 +38,7 @@ const faqs = [
 
 const nav = [["Home", "#top", "hero"], ["Work", "#work", "work"], ["Try it", "#try", "try"], ["Pricing", "#pricing", "pricing"], ["How it works", "#how", "how"], ["Founder", "#founder", "founder"], ["FAQ", "#faq", "faq"]] as const;
 
-const tape = ["Cafes", "Dental clinics", "Clothing brands", "Mobile-first", "Messenger-ready", "Found on Google", "Fast on mobile data", "Made in Davao"];
+const tape = ["Cafes", "Dental clinics", "Clothing brands", "3D websites", "Mobile-first", "Messenger-ready", "Found on Google", "Fast on mobile data", "Made in Davao"];
 
 function Star({ className = "" }: { className?: string }) {
   return (
@@ -104,7 +111,8 @@ export default function Home() {
                 {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
                 <img src="/logo-dark.webp" alt={site.name} width={335} height={64} className="header-logo w-auto" />
               </a>
-              <ul className="hidden items-center gap-5 text-[0.9375rem] font-medium md:flex lg:gap-7">
+              <ul className="relative hidden items-center gap-5 text-[0.9375rem] font-medium md:flex lg:gap-7">
+                <span aria-hidden data-nav-ind className="nav-ind" />
                 {nav.map(([t, h, id]) => (
                   <li key={h} className={h === "#how" ? "hidden lg:block" : undefined}>
                     <a data-nav={id} className="navlink relative py-1 text-ink-700 transition-colors hover:text-ink-950" href={h}>
@@ -120,7 +128,8 @@ export default function Home() {
               </a>
             </div>
             {/* Phones: the same links on a second row, always visible */}
-            <ul className="header-links flex items-center justify-between text-[0.9375rem] font-medium sm:justify-start sm:gap-8 md:hidden">
+            <ul className="header-links relative flex items-center justify-between text-[0.9375rem] font-medium sm:justify-start sm:gap-8 md:hidden">
+              <span aria-hidden data-nav-ind className="nav-ind" />
               {nav.filter(([, h]) => h !== "#how").map(([t, h, id]) => (
                 <li key={h}>
                   <a data-nav={id} className="navlink relative inline-block py-2 text-ink-700" href={h}>
@@ -136,8 +145,7 @@ export default function Home() {
 
       <main id="top">
         {/* ---------- Hero ---------- */}
-        <section id="hero" className="relative flex min-h-[calc(100svh-6.5rem)] items-center overflow-clip pt-10 pb-20 md:min-h-[calc(100svh-4.5rem)]">
-          <div data-trail aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-clip" />
+        <section id="hero" className="hero-fabric relative flex min-h-[calc(100svh-6.5rem)] items-center overflow-clip pt-10 pb-20 md:min-h-[calc(100svh-4.5rem)]">
           <div className="edge relative z-10 grid items-center gap-14 lg:grid-cols-[1.15fr_0.85fr]">
             <div>
               <p className="pop glass inline-flex items-center gap-2.5 rounded-full py-1.5 pl-2 pr-4 text-[0.9375rem] font-medium" style={d(0)}>
@@ -147,9 +155,9 @@ export default function Home() {
                 </span>
                 Web design in {site.city.split(",")[0]} · Taking new clients
               </p>
-              <h1 className="mt-7 text-[clamp(2.9rem,8.2vw,6.75rem)] font-semibold leading-[0.98] tracking-[-0.045em]">
-                <Lines
-                  start={0.08}
+              <h1 className="settle mt-7 text-[clamp(2.9rem,8.2vw,6.75rem)] font-semibold leading-[0.98] tracking-[-0.045em]">
+                <Settle
+                  start={0.05}
                   lines={[
                     "We build websites",
                     "for Davao",
@@ -167,7 +175,12 @@ export default function Home() {
                 Fast, beautiful sites for cafes, dental clinics and clothing brands, so people who search for you find you,
                 trust you and message you.
               </p>
-              <div className="pop mt-9 flex flex-wrap gap-3" style={d(0.55)}>
+              <a href="#signature" data-magnetic className="pop btn btn-3d mt-9" style={d(0.5)}>
+                <CubeArrowIcon className="size-5" />
+                See our 3D websites
+                <span className="btn-3d-tag">New</span>
+              </a>
+              <div className="pop mt-3 flex flex-wrap gap-3" style={d(0.6)}>
                 <a href={site.messenger} target="_blank" rel="noopener" data-magnetic className="btn btn-sun">
                   <MessengerIcon className="size-5" />
                   Message us on Messenger
@@ -184,26 +197,36 @@ export default function Home() {
               </ul>
             </div>
 
-            {/* Floating stack of our demo sites (parallax with the mouse) */}
+            {/* 3D device duo: a browser and a phone that turn with the mouse and the scroll,
+                cycling through every demo we've built (standard and signature). */}
             <div className="pop relative mx-auto aspect-[5/4] w-full max-w-[38rem] lg:mx-0 lg:scale-110 lg:origin-left" style={d(0.35)} aria-hidden>
-              {demos.map((dm, i) => {
-                const pos = [
-                  "left-0 top-[4%] w-[78%] -rotate-6 z-10",
-                  "right-0 top-[22%] w-[74%] rotate-3 z-20",
-                  "left-[10%] bottom-0 w-[70%] -rotate-1 z-30",
-                ][i];
-                return (
-                  <div key={dm.slug} data-parallax={[18, 32, 46][i]} className={`absolute ${pos} transition-transform duration-500 ease-out-soft`}>
-                    <div className="float glass overflow-hidden rounded-2xl p-1.5" style={{ animationDelay: `${-i * 2.3}s` }}>
-                      <div className="flex gap-1.5 px-2 pb-1.5 pt-1">
-                        <i className="size-2 rounded-full bg-ink-200" /><i className="size-2 rounded-full bg-ink-200" /><i className="size-2 rounded-full bg-ink-200" />
-                      </div>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP */}
-                      <img src={dm.image} alt="" width={720} height={540} className="aspect-[4/3] w-full rounded-xl object-cover object-top" />
+              <div data-device className="device absolute inset-0">
+                <div className="device-rig">
+                  <div className="device-browser glass rounded-2xl p-1.5">
+                    <div className="flex gap-1.5 px-2 pb-1.5 pt-1">
+                      <i className="size-2 rounded-full bg-ink-200" /><i className="size-2 rounded-full bg-ink-200" /><i className="size-2 rounded-full bg-ink-200" />
+                    </div>
+                    <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-paper-2">
+                      {showcase.map((s, i) => (
+                        // eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP
+                        <img key={s.slug} data-screen={i} src={s.desktop} alt="" width={1200} height={750} loading={i ? "lazy" : "eager"} className={`device-screen absolute inset-0 size-full object-cover object-top${i ? "" : " is-active"}`} />
+                      ))}
                     </div>
                   </div>
-                );
-              })}
+                  <div className="device-phone">
+                    <div className="device-glass">
+                      {showcase.map((s, i) => (
+                        // eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP
+                        <img key={s.slug} data-screen={i} src={s.phone} alt="" width={520} height={s.long ? 3200 : 1126} loading={i ? "lazy" : "eager"} className={`device-screen absolute inset-x-0 top-0 w-full${s.long ? " is-long" : " h-full object-cover object-top"}${i ? "" : " is-active"}`} />
+                      ))}
+                      <span className="device-notch" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p className="device-label glass absolute -bottom-3 left-[6%] z-40 rounded-full px-4 py-2 text-[0.9375rem] font-medium whitespace-nowrap">
+                <span className="text-ink-600">Now showing</span> <span data-device-name className="font-semibold">{showcase[0].name}</span>
+              </p>
               <div data-parallax="60" className="absolute -right-2 top-0 z-40 transition-transform duration-500 ease-out-soft sm:-right-6">
                 <div className="float glass flex items-center gap-2 rounded-full py-2 pl-2 pr-4 text-[0.9375rem] font-semibold" style={{ animationDelay: "-1s" }}>
                   <span className="grid size-7 place-items-center rounded-full bg-sun-400"><MessengerIcon className="size-4" /></span>
@@ -212,7 +235,7 @@ export default function Home() {
               </div>
               <div data-parallax="54" className="absolute -left-4 -top-6 z-40 transition-transform duration-500 ease-out-soft">
                 <div className="float glass rounded-2xl px-4 py-3" style={{ animationDelay: "-3.5s" }}>
-                  <p className="font-mono text-2xl font-semibold leading-none text-sun-700">90+</p>
+                  <p className="font-mono text-2xl font-semibold leading-none text-sun-700"><span data-intro-count="90">90</span>+</p>
                   <p className="mt-1 text-sm font-medium text-ink-700">Mobile speed target</p>
                 </div>
               </div>
@@ -269,7 +292,7 @@ export default function Home() {
                 {/* After: the website */}
                 <div className="absolute inset-0">
                   {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
-                  <img src="/work/coffee-and-cakes.webp" alt="The Coffee and Cakes demo website, with its menu, opening hours and reservation button" width={720} height={540} loading="lazy" className="size-full object-cover object-left-top" />
+                  <img src="/work/coffee-and-cakes-wide.webp" alt="The Coffee and Cakes demo website, with its menu, opening hours and reservation button" width={1600} height={1000} loading="lazy" className="size-full object-cover object-left-top" />
                   <ul className="absolute bottom-5 right-5 grid justify-items-end gap-2 sm:bottom-8 sm:right-8">
                     {["Menu with prices", "Open now badge", "Reserve a table", "Found on Google"].map((t) => (
                       <li key={t} className="flex items-center gap-2 rounded-full bg-ink-950 py-2 pl-3 pr-4 text-[0.9375rem] font-semibold text-paper shadow-lg whitespace-nowrap">
@@ -364,7 +387,7 @@ export default function Home() {
                         <div className="overflow-hidden rounded-2xl ring-1 ring-black/10" style={{ boxShadow: "0 24px 50px -24px oklch(0.16 0.035 53 / 0.45)" }}>
                           <div className="flex gap-1.5 bg-white/80 px-3 py-2"><i className="size-2.5 rounded-full bg-ink-200" /><i className="size-2.5 rounded-full bg-ink-200" /><i className="size-2.5 rounded-full bg-ink-200" /></div>
                           {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP */}
-                          <img src={dm.image} alt={`${dm.name} demo website on a laptop`} loading="lazy" width={720} height={540} className="aspect-[4/3] w-full object-cover object-top" />
+                          <img src={dm.image} alt={`${dm.name} demo website on a laptop`} loading="lazy" width={1200} height={900} className="aspect-[4/3] w-full object-cover object-top" />
                         </div>
                         <div className="shot-frame absolute -bottom-2 right-3 aspect-[9/19] w-[30%] overflow-hidden rounded-[1.4rem] border-[5px] border-ink-950 bg-white sm:right-6" style={{ boxShadow: "0 24px 40px -18px oklch(0.16 0.035 53 / 0.6)" }}>
                           {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP */}
@@ -375,6 +398,84 @@ export default function Home() {
                   </article>
                 </div>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ---------- Signature 3D builds: pinned scroll turntable ---------- */}
+        <section id="signature" aria-labelledby="sig-title" className="sig relative bg-ink-950 text-paper">
+          <div data-turntable className="sig-track" style={{ "--n": signatureDemos.length } as CSSProperties}>
+            <div className="sig-pin">
+              <div className="edge grid w-full items-center gap-10 py-24 lg:grid-cols-[0.72fr_1.28fr] lg:gap-14 lg:py-0">
+                <div>
+                  <p className="eyebrow !text-sun-300" data-reveal>Signature 3D builds</p>
+                  <h2 id="sig-title" className="h2 mt-6" data-lines><Lines lines={["Websites people", "want to play with."]} /></h2>
+                  <p data-reveal className="mt-6 max-w-[30rem] text-lg leading-relaxed text-paper-3">
+                    Drinks that splash in 3D. Rings you can turn and try on. These are built around one idea for one business, so each is quoted after a free call, not from a price list.
+                  </p>
+                  <div data-reveal className="mt-8 hidden items-center gap-4 font-mono text-sm font-medium text-paper-3 lg:flex" aria-hidden>
+                    <span data-sig-count className="text-paper">01</span>
+                    <span className="relative h-0.5 w-24 overflow-clip rounded bg-paper/15"><span className="sig-bar absolute inset-0 origin-left rounded bg-sun-400" /></span>
+                    <span>{String(signatureDemos.length).padStart(2, "0")}</span>
+                  </div>
+                  <a href={site.messenger} target="_blank" rel="noopener" data-magnetic data-reveal className="btn btn-sun mt-8">
+                    <MessengerIcon className="size-5" />
+                    Ask about a 3D site
+                  </a>
+                </div>
+                <div className="sig-stage">
+                  {signatureDemos.map((dm, i) => (
+                    <article
+                      key={dm.slug}
+                      data-sig-card={i}
+                      className="sig-card flex flex-col overflow-clip rounded-[2rem] p-4 sm:p-5"
+                      style={{ background: dm.theme.bg, color: dm.theme.text, boxShadow: "0 50px 90px -40px oklch(0.05 0.01 53 / 0.9)" }}
+                    >
+                      <div className="relative min-h-0 flex-1">
+                        <div className="sig-shot h-full overflow-hidden rounded-[1.35rem] ring-1 ring-white/15">
+                          {dm.video ? (
+                            <video data-autoplay muted loop playsInline preload="none" poster={dm.image} width={1200} height={750} aria-label={`Screen recording of the ${dm.name} demo website`} className="aspect-[16/10] size-full object-cover object-top">
+                              <source src={`${dm.video}.mp4`} type="video/mp4" />
+                            </video>
+                          ) : (
+                            // eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP
+                            <img src={dm.image} alt={`${dm.name} demo website on a laptop`} loading="lazy" width={1200} height={750} className="aspect-[16/10] size-full object-cover object-top" />
+                          )}
+                        </div>
+                        {dm.video ? (
+                          <button type="button" data-vid-toggle aria-pressed="false" className="vid-toggle">
+                            <span aria-hidden className="vid-dot" />
+                            <span className="vid-label">Play video</span>
+                          </button>
+                        ) : null}
+                        <div className="absolute -bottom-3 right-4 aspect-[9/19.5] w-[22%] overflow-hidden rounded-[1.3rem] border-[5px] border-ink-950 bg-ink-950" style={{ boxShadow: "0 24px 40px -16px oklch(0.05 0.01 53 / 0.8)" }}>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP */}
+                          <img src={dm.phone} alt={`${dm.name} demo website on a phone`} loading="lazy" width={520} height={1126} className="size-full object-cover object-top" />
+                        </div>
+                      </div>
+                      <div className="grid gap-x-6 gap-y-4 px-2 pb-2 pt-6 sm:grid-cols-[1fr_auto] sm:items-end">
+                        <div>
+                          <p className="font-mono text-sm font-medium opacity-80">{String(i + 1).padStart(2, "0")} · {dm.niche} · Concept demo</p>
+                          <h3 className="mt-1.5 text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-none tracking-[-0.03em]">{dm.name}</h3>
+                          <p className="mt-3 max-w-[30rem] leading-relaxed opacity-90">{dm.line}</p>
+                          <ul className="mt-4 flex flex-wrap gap-2">
+                            {dm.features.map((f) => (
+                              <li key={f} className="rounded-full bg-white/12 px-3 py-1 text-sm font-medium">{f}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div className="flex flex-col items-start gap-3 sm:items-end">
+                          <p className="text-sm font-medium opacity-80">Price: <span className="font-semibold opacity-100">custom quote</span></p>
+                          <a href={dm.url} target="_blank" rel="noopener" data-magnetic className="btn" style={{ background: dm.theme.accent, color: "oklch(0.2 0.02 53)" }}>
+                            Visit the live demo
+                            <ArrowIcon className="arrow size-4" />
+                          </a>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -472,9 +573,15 @@ export default function Home() {
             <p data-reveal className="mt-6 max-w-[36rem] text-lg leading-relaxed text-ink-700">
               Every price is a starting point. After a free call, you get a fixed quote in writing before any work begins.
             </p>
-            <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div data-filter role="group" aria-label="Filter prices by business" className="filter glass relative mt-10 inline-flex max-w-full flex-wrap rounded-full p-1.5">
+              <span aria-hidden data-filter-pill className="filter-pill" />
+              {[["all", "All"], ["cafe", "Cafe"], ["clinic", "Clinic"], ["clothing", "Clothing"], ["3d", "3D"]].map(([k, t], i) => (
+                <button key={k} type="button" data-kind={k} aria-pressed={i === 0} className="filter-btn">{t}</button>
+              ))}
+            </div>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {packages.map((p, i) => (
-                <article key={p.name} data-reveal style={d(i * 0.08)} className="spot glass flex flex-col rounded-3xl p-7 transition-transform duration-500 ease-out-soft hover:-translate-y-2">
+                <article key={p.name} data-kind-item={kindOf(p.niche)} data-reveal style={d(i * 0.08)} className="spot glass flex flex-col rounded-3xl p-7 transition-transform duration-500 ease-out-soft hover:-translate-y-2">
                   <p className="text-[0.9375rem] font-medium text-ink-600">{p.niche}</p>
                   <h3 className="mt-1 text-xl font-semibold tracking-tight">{p.name}</h3>
                   <p className="mt-6 text-[0.9375rem] font-medium text-ink-600">Starts at</p>
@@ -488,6 +595,19 @@ export default function Home() {
                 </article>
               ))}
             </div>
+            <article data-kind-item="3d" data-reveal className="mt-4 grid items-center gap-6 rounded-3xl bg-ink-950 p-7 text-paper sm:p-9 md:grid-cols-[1fr_auto]" style={{ boxShadow: "0 30px 60px -30px oklch(0.209 0.01 53 / 0.55)" }}>
+              <div>
+                <p className="text-[0.9375rem] font-medium text-sun-300">Signature 3D site</p>
+                <h3 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">Custom quote, built around your idea.</h3>
+                <p className="mt-2 max-w-[40rem] leading-relaxed text-paper-3">
+                  Scroll-driven 3D like Tagay and Shitomai. The price and timeline depend on what you want it to do, so we set both together after a free call.
+                </p>
+              </div>
+              <a href="#signature" data-magnetic className="btn btn-sun whitespace-nowrap">
+                See the 3D builds
+                <ArrowIcon className="arrow size-4" />
+              </a>
+            </article>
             <div className="mt-4 grid gap-4 md:grid-cols-[1fr_1fr_1.25fr]">
               {addons.map((a, i) => (
                 <div key={a.name} data-reveal style={d(0.1 + i * 0.08)} className="spot glass rounded-3xl p-7">

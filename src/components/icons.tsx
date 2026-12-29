@@ -31,3 +31,18 @@ export function PlusIcon({ className }: P) {
     </svg>
   );
 }
+
+// A cube that turns into an arrow on hover (both drawn, CSS swaps them).
+export function CubeArrowIcon({ className }: P) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`morph ${className ?? ""}`}>
+      <g className="morph-a">
+        <path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3z" />
+        <path d="M4 7.3l8 4.5 8-4.5M12 11.8v9.4" />
+      </g>
+      <g className="morph-b">
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </g>
+    </svg>
+  );
+}

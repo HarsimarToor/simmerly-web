@@ -2,9 +2,16 @@
 
 import { useEffect } from "react";
 import { initInteractions } from "@/lib/interactions";
-import { site, demos } from "@/site.config";
+import { site, signatureDemos } from "@/site.config";
 
 export default function Interactions() {
-  useEffect(() => initInteractions({ messenger: site.messenger, trailImages: demos.map((d) => d.image) }), []);
+  useEffect(
+    () =>
+      initInteractions({
+        messenger: site.messenger,
+        showcase: signatureDemos.map((d) => d.name),
+      }),
+    []
+  );
   return null;
 }
