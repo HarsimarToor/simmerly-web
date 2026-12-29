@@ -231,11 +231,16 @@ export function initInteractions(opts: { messenger: string; showcase?: string[] 
     const names = (opts.showcase ?? []);
     let at = 0;
     let visible = true;
+    // The new screen fades in ON TOP of the old one, and the old one stays fully visible
+    // underneath until the fade is done. Before, both faded at once, so for a moment the
+    // phone showed its empty background (the "blank" flash on iPhone).
     const show = (k: number) => {
       screens.forEach((el) => {
         const on = Number(el.dataset.screen) === k;
-        // Re-adding the class restarts the "browse" animation on long screenshots.
-        if (on) { el.classList.remove("is-active"); void el.offsetWidth; }
+        if (el.classList.contains("is-active") && !on) {
+          el.classList.add("is-prev");
+          timers.push(window.setTimeout(() => el.classList.remove("is-prev"), 900));
+        }
         el.classList.toggle("is-active", on);
       });
       if (label && names[k]) label.textContent = names[k];
@@ -390,23 +395,6 @@ export function initInteractions(opts: { messenger: string; showcase?: string[] 
     else window.location.assign(url); // popup blocked: open in this tab instead
   }, { signal });
 
-  /* ---------- Hero "90+" counts up when the intro ends ---------- */
-  $$<HTMLElement>("[data-intro-count]").forEach((el) => {
-    if (reduce) return;
-    const to = Number(el.dataset.introCount);
-    const delay = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--intro")) * 1000 + 900;
-    el.textContent = "0";
-    timers.push(window.setTimeout(() => {
-      const t0 = performance.now();
-      const step = (now: number) => {
-        const t = clamp((now - t0) / 1400);
-        el.textContent = String(Math.round(to * (1 - Math.pow(1 - t, 4))));
-        if (t < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    }, delay));
-  });
-
   /* ---------- Spotlight that follows the mouse in the dark 3D section ---------- */
   if (fine && !reduce) {
     $$<HTMLElement>(".sig").forEach((el) => {
@@ -487,6 +475,43 @@ export function initInteractions(opts: { messenger: string; showcase?: string[] 
       signal.addEventListener("abort", () => vio.disconnect());
     }
   }
+
+  /* ---------- Swipe carousels: keep dots + arrows in sync with the swipe ---------- */
+  $$<HTMLElement>("[data-swipe]").forEach((box) => {
+    const track = box.querySelector<HTMLElement>("[data-swipe-track]");
+    if (!track) return;
+    const items = $$<HTMLElement>("[data-swipe-item]", track);
+    const dots = $$<HTMLButtonElement>("[data-swipe-dot]", box);
+    const prev = box.querySelector<HTMLButtonElement>("[data-swipe-prev]");
+    const next = box.querySelector<HTMLButtonElement>("[data-swipe-next]");
+    const current = () => {
+      // The card whose left edge is closest to the track's left edge is the one on show.
+      const left = track.getBoundingClientRect().left + parseFloat(getComputedStyle(track).scrollPaddingLeft || "0");
+      let best = 0, dist = Infinity;
+      items.forEach((it, i) => { const d = Math.abs(it.getBoundingClientRect().left - left); if (d < dist) { dist = d; best = i; } });
+      return best;
+    };
+    const go = (i: number) => {
+      const it = items[Math.max(0, Math.min(items.length - 1, i))];
+      const x = it.getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft - parseFloat(getComputedStyle(track).scrollPaddingLeft || "0");
+      track.scrollTo({ left: x, behavior: reduce ? "auto" : "smooth" });
+    };
+    let raf = 0, start = track.scrollLeft;
+    const sync = () => {
+      raf = 0;
+      const k = current();
+      dots.forEach((d, i) => d.setAttribute("aria-current", String(i === k)));
+      if (prev) prev.disabled = k === 0;
+      if (next) next.disabled = k === items.length - 1;
+      if (Math.abs(track.scrollLeft - start) > 40) box.classList.add("has-swiped");
+    };
+    track.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true, signal });
+    dots.forEach((d, i) => d.addEventListener("click", () => go(i), { signal }));
+    prev?.addEventListener("click", () => go(current() - 1), { signal });
+    next?.addEventListener("click", () => go(current() + 1), { signal });
+    window.addEventListener("resize", () => { start = track.scrollLeft; sync(); }, { signal });
+    sync();
+  });
 
   return () => {
     ac.abort();

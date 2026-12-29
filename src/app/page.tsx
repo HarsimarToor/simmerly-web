@@ -40,6 +40,31 @@ const nav = [["Home", "#top", "hero"], ["Work", "#work", "work"], ["Try it", "#t
 
 const tape = ["Cafes", "Dental clinics", "Clothing brands", "3D websites", "Mobile-first", "Messenger-ready", "Found on Google", "Fast on mobile data", "Made in Davao"];
 
+// Phones and tablets: "Swipe" hint, one dot per card, and back/next arrows.
+// interactions.ts finds the track by data-swipe and keeps the dots and arrows in sync.
+function SwipeControls({ names, dark }: { names: string[]; dark?: boolean }) {
+  const ring = dark ? "ring-paper/25 text-paper hover:bg-paper/10" : "ring-ink-900/15 text-ink-950 hover:bg-ink-950/5";
+  return (
+    <div className="swipe-controls mt-8 flex items-center justify-between gap-4 lg:hidden">
+      <p className={`swipe-hint flex items-center gap-2 text-[0.9375rem] font-semibold ${dark ? "text-paper-3" : "text-ink-700"}`} aria-hidden>
+        <span className="swipe-hand">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-5"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4a6 6 0 0 1-6 6h-.6a5 5 0 0 1-3.9-1.9L4.6 15a1.5 1.5 0 0 1 2.3-1.9L9 15" /></svg>
+        </span>
+        Swipe to see more
+      </p>
+      <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5" data-swipe-dots>
+          {names.map((n, i) => (
+            <button key={n} type="button" data-swipe-dot={i} aria-label={`Show ${n}`} aria-current={i === 0} className={`swipe-dot ${dark ? "is-dark" : ""}`} />
+          ))}
+        </div>
+        <button type="button" data-swipe-prev aria-label="Previous demo" disabled className={`grid size-10 place-items-center rounded-full ring-1 transition disabled:opacity-35 active:scale-90 ${ring}`}><ArrowIcon className="size-4 rotate-180" /></button>
+        <button type="button" data-swipe-next aria-label="Next demo" className={`grid size-10 place-items-center rounded-full ring-1 transition disabled:opacity-35 active:scale-90 ${ring}`}><ArrowIcon className="size-4" /></button>
+      </div>
+    </div>
+  );
+}
+
 function Star({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={className} fill="currentColor">
@@ -209,7 +234,7 @@ export default function Home() {
                     <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-paper-2">
                       {showcase.map((s, i) => (
                         // eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP
-                        <img key={s.slug} data-screen={i} src={s.desktop} alt="" width={1200} height={750} loading={i ? "lazy" : "eager"} className={`device-screen absolute inset-0 size-full object-cover object-top${i ? "" : " is-active"}`} />
+                        <img key={s.slug} data-screen={i} src={s.desktop} alt="" width={1200} height={750} loading="eager" className={`device-screen absolute inset-0 size-full object-cover object-top${i ? "" : " is-active"}`} />
                       ))}
                     </div>
                   </div>
@@ -217,7 +242,7 @@ export default function Home() {
                     <div className="device-glass">
                       {showcase.map((s, i) => (
                         // eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP
-                        <img key={s.slug} data-screen={i} src={s.phone} alt="" width={520} height={s.long ? 3200 : 1126} loading={i ? "lazy" : "eager"} className={`device-screen absolute inset-x-0 top-0 w-full${s.long ? " is-long" : " h-full object-cover object-top"}${i ? "" : " is-active"}`} />
+                        <img key={s.slug} data-screen={i} src={s.phone} alt="" width={520} height={s.long ? 3200 : 1126} loading="eager" className={`device-screen absolute inset-x-0 top-0 w-full${s.long ? " is-long" : " h-full object-cover object-top"}${i ? "" : " is-active"}`} />
                       ))}
                       <span className="device-notch" />
                     </div>
@@ -227,7 +252,7 @@ export default function Home() {
               <p className="device-label glass absolute -bottom-3 left-[6%] z-40 rounded-full px-4 py-2 text-[0.9375rem] font-medium whitespace-nowrap">
                 <span className="text-ink-600">Now showing</span> <span data-device-name className="font-semibold">{showcase[0].name}</span>
               </p>
-              <div data-parallax="60" className="absolute -right-2 top-0 z-40 transition-transform duration-500 ease-out-soft sm:-right-6">
+              <div data-parallax="60" className="absolute -right-2 top-0 z-40 hidden transition-transform duration-500 ease-out-soft sm:-right-6 lg:block">
                 <div className="float glass flex items-center gap-2 rounded-full py-2 pl-2 pr-4 text-[0.9375rem] font-semibold" style={{ animationDelay: "-1s" }}>
                   <span className="grid size-7 place-items-center rounded-full bg-sun-400"><MessengerIcon className="size-4" /></span>
                   New message
@@ -235,7 +260,7 @@ export default function Home() {
               </div>
               <div data-parallax="54" className="absolute -left-4 -top-6 z-40 transition-transform duration-500 ease-out-soft">
                 <div className="float glass rounded-2xl px-4 py-3" style={{ animationDelay: "-3.5s" }}>
-                  <p className="font-mono text-2xl font-semibold leading-none text-sun-700"><span data-intro-count="90">90</span>+</p>
+                  <p className="font-mono text-2xl font-semibold leading-none text-sun-700">90+</p>
                   <p className="mt-1 text-sm font-medium text-ink-700">Mobile speed target</p>
                 </div>
               </div>
@@ -349,19 +374,21 @@ export default function Home() {
             <p data-reveal className="mt-6 max-w-[36rem] text-lg leading-relaxed text-ink-700">
               These are demo businesses we built to show what&apos;s possible. Yours gets your own name, colors, photos and real reviews.
             </p>
-            <div data-stack className="mt-16">
+            <div data-swipe className="swipe">
+            <SwipeControls names={demos.map((dm) => dm.name)} />
+            <div data-stack data-swipe-track role="region" aria-label="Demo websites" tabIndex={0} className="swipe-track mt-5 lg:mt-16">
               {demos.map((dm, i) => (
-                <div key={dm.slug} data-card className="mb-8 md:sticky md:mb-16" style={{ top: `calc(5.75rem + ${i * 1.5}rem)` }}>
+                <div key={dm.slug} data-card data-swipe-item className="swipe-item lg:sticky lg:mb-16" style={{ top: `calc(5.75rem + ${i * 1.5}rem)` }}>
                   <article
                     data-reveal="scale"
-                    className="group origin-top overflow-clip rounded-[2.25rem] p-6 will-change-transform sm:p-10"
+                    className="group h-full origin-top overflow-clip rounded-[2.25rem] p-6 will-change-transform sm:p-10"
                     style={{
                       background: dm.theme.bg,
                       color: dm.theme.text,
                       boxShadow: `0 30px 60px -30px ${dm.theme.dark ? "oklch(0.1 0.01 125 / 0.6)" : "oklch(0.27 0.05 53 / 0.3)"}`,
                     }}
                   >
-                    <div className="grid items-center gap-10 md:grid-cols-[0.9fr_1.1fr]">
+                    <div className="grid items-center gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10">
                       <div>
                         <p className="font-mono text-sm font-medium" style={{ color: dm.theme.muted }}>{String(i + 1).padStart(2, "0")} / 03 · {dm.niche}</p>
                         <h3 className="mt-3 text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-[1.02] tracking-[-0.03em]">{dm.name}</h3>
@@ -383,7 +410,7 @@ export default function Home() {
                           <ArrowIcon className="arrow size-4" />
                         </a>
                       </div>
-                      <div data-tilt className="tilt relative pb-10 sm:pb-12">
+                      <div data-tilt className="tilt relative order-first pb-10 sm:pb-12 lg:order-none">
                         <div className="overflow-hidden rounded-2xl ring-1 ring-black/10" style={{ boxShadow: "0 24px 50px -24px oklch(0.16 0.035 53 / 0.45)" }}>
                           <div className="flex gap-1.5 bg-white/80 px-3 py-2"><i className="size-2.5 rounded-full bg-ink-200" /><i className="size-2.5 rounded-full bg-ink-200" /><i className="size-2.5 rounded-full bg-ink-200" /></div>
                           {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized WebP */}
@@ -398,6 +425,7 @@ export default function Home() {
                   </article>
                 </div>
               ))}
+            </div>
             </div>
           </div>
         </section>
@@ -423,11 +451,14 @@ export default function Home() {
                     Ask about a 3D site
                   </a>
                 </div>
-                <div className="sig-stage">
+                <div data-swipe className="swipe min-w-0">
+                <SwipeControls names={signatureDemos.map((dm) => dm.name)} dark />
+                <div data-swipe-track role="region" aria-label="3D demo websites" tabIndex={0} className="sig-stage">
                   {signatureDemos.map((dm, i) => (
                     <article
                       key={dm.slug}
                       data-sig-card={i}
+                      data-swipe-item
                       className="sig-card flex flex-col overflow-clip rounded-[2rem] p-4 sm:p-5"
                       style={{ background: dm.theme.bg, color: dm.theme.text, boxShadow: "0 50px 90px -40px oklch(0.05 0.01 53 / 0.9)" }}
                     >
@@ -474,6 +505,7 @@ export default function Home() {
                       </div>
                     </article>
                   ))}
+                </div>
                 </div>
               </div>
             </div>
